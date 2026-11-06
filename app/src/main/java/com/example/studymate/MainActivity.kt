@@ -1,22 +1,29 @@
 package com.example.studymate
 
+import android.R.attr.maxHeight
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,27 +36,72 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studymate.ui.theme.StudyMateTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 
 val StudyMatePurple = Color(0xFF6323A5)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
             MaterialTheme {
-                DashboardScreen()
+                var selectedTab by remember {
+                    mutableStateOf(0)
+                }
+
+                Scaffold(
+                    bottomBar = {
+                        StudyMateBottomNavigation(
+                            selectedTab = selectedTab,
+                            onTabSelected = { selectedTab = it }
+                        )
+                    }
+                ) { innerPadding ->
+                    Box(
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        when (selectedTab) {
+                            0 -> DashboardScreen()
+                            1 -> PlaceholderScreen("Assignments")
+                            2 -> PlaceholderScreen("Materials")
+                            3 -> PlaceholderScreen("Profile")
+                        }
+                    }
+                }
             }
         }
+
     }
 }
 
+
 @Composable
 fun DashboardScreen() {
-    Column(
+    val scrollState = rememberScrollState()
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF8F7FC))
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -127,8 +179,190 @@ fun DashboardScreen() {
             }
         }
 
-    }
-}
+        // Upcoming Assignments section
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Upcoming Assignments",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF151B30)
+                )
+
+                Text(
+                    text = "View All",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = StudyMatePurple
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            AssignmentCard(
+                title = "Mobile App Development",
+                dueDate = "12 Jan 2027",
+                priority = "High",
+                priorityColor = Color(0xFFB42335),
+                priorityBackground = Color(0xFFFDE4E6)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            AssignmentCard(
+                title = "Artificial Intelligence",
+                dueDate = "12 Jan 2027",
+                priority = "Medium",
+                priorityColor = Color(0xFF975A16),
+                priorityBackground = Color(0xFFFFF0D8)
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            AssignmentCard(
+                title = "Big Data Modelling",
+                dueDate = "20 Nov 2026",
+                priority = "Low",
+                priorityColor = Color(0xFF267347),
+                priorityBackground = Color(0xFFE2F6E5)
+            )
+        }
+
+        // Quick Actions section
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+        ) {
+            Text(
+                text = "Quick Actions",
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF151B30)
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Add Assignment button
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(100.dp)
+                        .background(
+                            StudyMatePurple,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable {
+                            // Navigation will be added later
+                        }
+                        .padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "+",
+                        fontSize = 30.sp,
+                        color = Color.White
+                    )
+
+                    Text(
+                        text = "Add Assignment",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                // Upload Materials button
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(100.dp)
+                        .background(
+                            Color(0xFFEDE4F8),
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable {
+                            // Navigation will be added later
+                        }
+                        .padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "↑",
+                        fontSize = 30.sp,
+                        color = StudyMatePurple
+                    )
+
+                    Text(
+                        text = "Upload Materials",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = StudyMatePurple,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+        } // End of scrollable Column
+
+        // Vertical scrollbar indicator
+        if (scrollState.maxValue > 0) {
+            val viewportHeight = scrollState.viewportSize.toFloat()
+            val contentHeight = viewportHeight + scrollState.maxValue
+
+            val thumbFraction =
+                (viewportHeight / contentHeight).coerceIn(0f, 1f)
+
+            val scrollFraction =
+                scrollState.value.toFloat() / scrollState.maxValue
+
+            BoxWithConstraints(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .width(5.dp)
+            ) {
+                val thumbHeight = maxHeight * thumbFraction
+                val travelDistance = maxHeight - thumbHeight
+
+                Box(
+                    modifier = Modifier
+                        .offset(y = travelDistance * scrollFraction)
+                        .width(5.dp)
+                        .height(thumbHeight)
+                        .background(
+                            StudyMatePurple.copy(alpha = 0.65f),
+                            RoundedCornerShape(10.dp)
+                        )
+                )
+            }
+        }
+    } // End of outer Box
+} // End of DashboardScreen
+
 
 
 @Composable
@@ -171,6 +405,127 @@ fun StatCard(
             color = Color(0xFF45465B),
             textAlign = TextAlign.Center,
             maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun AssignmentCard(
+    title: String,
+    dueDate: String,
+    priority: String,
+    priorityColor: Color,
+    priorityBackground: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Color.White,
+                RoundedCornerShape(12.dp)
+            )
+            .padding(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF151B30),
+                modifier = Modifier.weight(1f)
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .background(
+                        priorityBackground,
+                        RoundedCornerShape(6.dp)
+                    )
+                    .padding(
+                        horizontal = 8.dp,
+                        vertical = 4.dp
+                    )
+            ) {
+                Text(
+                    text = priority,
+                    fontSize = 11.sp,
+                    color = priorityColor
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Due: $dueDate",
+            fontSize = 12.sp,
+            color = Color(0xFF74758A)
+        )
+    }
+}
+
+@Composable
+fun StudyMateBottomNavigation(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    NavigationBar(
+        containerColor = Color.White
+    ) {
+        val tabs = listOf(
+            Triple("Dashboard", Icons.Default.Home, 0),
+            Triple("Assignments", Icons.Default.List, 1),
+            Triple("Materials", Icons.Default.Folder, 2),
+            Triple("Profile", Icons.Default.Person, 3)
+        )
+
+        tabs.forEach { (title, icon, index) ->
+            NavigationBarItem(
+                selected = selectedTab == index,
+                onClick = { onTabSelected(index) },
+                icon = {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title
+                    )
+                },
+                label = {
+                    Text(
+                        text = title,
+                        fontSize = 10.sp
+                    )
+                },
+                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                    selectedIconColor = StudyMatePurple,
+                    selectedTextColor = StudyMatePurple,
+                    indicatorColor = Color(0xFFEDE4F8),
+                    unselectedIconColor = Color.Gray,
+                    unselectedTextColor = Color.Gray
+                )
+            )
+        }
+    }
+}
+
+@Composable
+fun PlaceholderScreen(title: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8F7FC)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = title,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = StudyMatePurple
         )
     }
 }
