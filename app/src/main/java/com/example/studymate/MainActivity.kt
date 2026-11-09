@@ -49,7 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-
+import com.example.studymate.ui.screens.AssignmentsScreen
 val StudyMatePurple = Color(0xFF6323A5)
 
 class MainActivity : ComponentActivity() {
@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         when (selectedTab) {
                             0 -> DashboardScreen()
-                            1 -> PlaceholderScreen("Assignments")
+                            1 -> AssignmentsScreen()
                             2 -> PlaceholderScreen("Materials")
                             3 -> PlaceholderScreen("Profile")
                         }
