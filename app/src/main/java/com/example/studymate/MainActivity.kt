@@ -50,16 +50,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.example.studymate.ui.screens.AssignmentsScreen
+import com.example.studymate.ui.screens.MaterialsScreen
+import com.example.studymate.ui.screens.CalendarScreen
+import androidx.compose.material.icons.filled.DateRange
+import com.example.studymate.ui.screens.AddAssignmentScreen
+import androidx.lifecycle.lifecycleScope
+import com.example.studymate.data.AssignmentEntity
+import com.example.studymate.data.StudyMateDatabase
+import kotlinx.coroutines.launch
+
+
 val StudyMatePurple = Color(0xFF6323A5)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val database = StudyMateDatabase.getDatabase(applicationContext)
+        val assignmentDao = database.assignmentDao()
+
+
         setContent {
             MaterialTheme {
                 var selectedTab by remember {
                     mutableStateOf(0)
+                }
+                var showAddAssignment by remember {
+                    mutableStateOf(false)
                 }
 
                 Scaffold(
@@ -73,12 +90,51 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier.padding(innerPadding)
                     ) {
-                        when (selectedTab) {
-                            0 -> DashboardScreen()
-                            1 -> AssignmentsScreen()
-                            2 -> PlaceholderScreen("Materials")
-                            3 -> PlaceholderScreen("Profile")
+
+                        if (showAddAssignment) {
+
+
+                            AddAssignmentScreen(
+                                onSave = { title, deadline, priority ->
+
+                                    val newAssignment = AssignmentEntity(
+                                        title = title,
+                                        deadline = deadline,
+                                        priority = priority,
+                                        isCompleted = false
+                                    )
+
+                                    lifecycleScope.launch {
+                                        assignmentDao.insertAssignment(newAssignment)
+                                        showAddAssignment = false
+                                    }
+                                },
+                                onCancel = {
+                                    showAddAssignment = false
+                                }
+                            )
+
+
+                        } else {
+
+                            when (selectedTab) {
+                                0 -> DashboardScreen()
+
+
+                                1 -> AssignmentsScreen(
+                                    assignmentDao = assignmentDao,
+                                    onAddAssignment = {
+                                        showAddAssignment = true
+                                    }
+                                )
+
+
+                                2 -> MaterialsScreen()
+
+                                3 -> CalendarScreen()
+                            }
                         }
+
                     }
                 }
             }
@@ -179,7 +235,7 @@ fun DashboardScreen() {
             }
         }
 
-        // Upcoming Assignments section
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Column(
@@ -238,7 +294,7 @@ fun DashboardScreen() {
             )
         }
 
-        // Quick Actions section
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Column(
@@ -259,7 +315,7 @@ fun DashboardScreen() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Add Assignment button
+
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -269,7 +325,7 @@ fun DashboardScreen() {
                             RoundedCornerShape(12.dp)
                         )
                         .clickable {
-                            // Navigation will be added later
+
                         }
                         .padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -290,7 +346,7 @@ fun DashboardScreen() {
                     )
                 }
 
-                // Upload Materials button
+
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -300,7 +356,7 @@ fun DashboardScreen() {
                             RoundedCornerShape(12.dp)
                         )
                         .clickable {
-                            // Navigation will be added later
+
                         }
                         .padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -326,9 +382,9 @@ fun DashboardScreen() {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-        } // End of scrollable Column
+        }
 
-        // Vertical scrollbar indicator
+
         if (scrollState.maxValue > 0) {
             val viewportHeight = scrollState.viewportSize.toFloat()
             val contentHeight = viewportHeight + scrollState.maxValue
@@ -360,8 +416,8 @@ fun DashboardScreen() {
                 )
             }
         }
-    } // End of outer Box
-} // End of DashboardScreen
+    }
+}
 
 
 
@@ -482,7 +538,7 @@ fun StudyMateBottomNavigation(
             Triple("Dashboard", Icons.Default.Home, 0),
             Triple("Assignments", Icons.Default.List, 1),
             Triple("Materials", Icons.Default.Folder, 2),
-            Triple("Profile", Icons.Default.Person, 3)
+            Triple("Calendar", Icons.Default.DateRange, 3)
         )
 
         tabs.forEach { (title, icon, index) ->

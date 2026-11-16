@@ -16,6 +16,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.example.studymate.data.AssignmentDao
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+
 @Composable
 fun AssignmentListCard(
     title: String,
@@ -103,7 +111,13 @@ fun AssignmentListCard(
 }
 
 @Composable
-fun AssignmentsScreen() {
+fun AssignmentsScreen(
+    assignmentDao: AssignmentDao,
+    onAddAssignment: () -> Unit
+) {
+    val assignments by assignmentDao
+        .getAllAssignments()
+        .collectAsState(initial = emptyList())
 
     val purple = Color(0xFF6323A5)
 
@@ -143,7 +157,7 @@ fun AssignmentsScreen() {
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
-                onClick = { },
+                onClick = onAddAssignment,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -157,40 +171,52 @@ fun AssignmentsScreen() {
             Spacer(modifier = Modifier.height(48.dp))
 
             Text(
-                text = "My Assignments (4)",
+                text = "My Assignments (${assignments.size})",
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            AssignmentListCard(
-                title = "Mobile App Development",
-                description = "Build the StudyMate app",
-                deadline = "15 Mar 2025",
-                borderColor = purple
-            )
 
-            AssignmentListCard(
-                title = "Database Systems",
-                description = "Coursework report",
-                deadline = "20 Mar 2025",
-                borderColor = Color(0xFFFFC107)
-            )
+            if (assignments.isEmpty()) {
 
-            AssignmentListCard(
-                title = "Cyber Security",
-                description = "Research and analysis",
-                deadline = "28 Mar 2025",
-                borderColor = Color(0xFFFF8A00)
-            )
+                Text(
+                    text = "No assignments yet. Tap + New Assignment to get started.",
+                    color = Color.Gray,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 16.dp)
+                )
 
-            AssignmentListCard(
-                title = "Cloud Computing",
-                description = "Presentation slides",
-                deadline = "5 Apr 2025",
-                borderColor = Color(0xFF2680EB)
-            )
+            } else {
+
+                assignments.forEach { assignment ->
+
+                    val formattedDeadline = Instant
+                        .ofEpochMilli(assignment.deadline)
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDate()
+                        .format(
+                            DateTimeFormatter.ofPattern("dd MMM yyyy")
+                        )
+
+                    val priorityColor = when (assignment.priority) {
+                        "High" -> Color(0xFFE53935)
+                        "Medium" -> Color(0xFFFFA000)
+                        else -> Color(0xFF43A047)
+                    }
+
+                    AssignmentListCard(
+                        title = assignment.title,
+                        description = "Priority: ${assignment.priority}",
+                        deadline = formattedDeadline,
+                        borderColor = priorityColor
+                    )
+                }
+            }
+
+
+
         }
     }
 }
