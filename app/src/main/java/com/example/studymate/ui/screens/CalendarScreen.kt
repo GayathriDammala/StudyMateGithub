@@ -10,8 +10,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.example.studymate.data.PublicHoliday
+import com.example.studymate.data.PublicHolidayApi
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.studymate.data.AssignmentDao
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.YearMonth
@@ -22,7 +31,35 @@ private val CalendarPurple = Color(0xFF6323A5)
 private val HolidayRed = Color(0xFFDC4545)
 
 @Composable
-fun CalendarScreen() {
+fun CalendarScreen(
+    assignmentDao: AssignmentDao
+) {
+    var holidays by remember {
+        mutableStateOf<List<PublicHoliday>>(emptyList())
+    }
+
+    var isLoadingHolidays by remember {
+        mutableStateOf(true)
+    }
+
+    var holidayError by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            holidays = withContext(Dispatchers.IO) {
+                PublicHolidayApi.getHolidays()
+            }
+        } catch (e: Exception) {
+            holidayError = true
+        } finally {
+            isLoadingHolidays = false
+        }
+    }
+    val assignments by assignmentDao
+        .getAllAssignments()
+        .collectAsState(initial = emptyList())
 
     var displayedMonth by remember {
         mutableStateOf(YearMonth.now())
@@ -33,17 +70,16 @@ fun CalendarScreen() {
     }
 
 
-    val assignmentDates = setOf(
-        LocalDate.of(2026, 11, 12),
-        LocalDate.of(2026, 11, 20),
-        LocalDate.of(2026, 11, 25)
-    )
+    val assignmentDates = assignments.map {
+        java.time.Instant
+            .ofEpochMilli(it.deadline)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDate()
+    }.toSet()
 
-    val holidayDates = setOf(
-        LocalDate.of(2026, 11, 5),
-        LocalDate.of(2026, 12, 25),
-        LocalDate.of(2026, 12, 28)
-    )
+    val holidayDates = holidays.map {
+        it.date
+    }.toSet()
 
     Column(
         modifier = Modifier
@@ -77,6 +113,29 @@ fun CalendarScreen() {
                 fontSize = 14.sp,
                 color = Color.Gray
             )
+            if (isLoadingHolidays) {
+                Text(
+                    text = "Loading public holidays...",
+                    color = Color.Gray,
+                    fontSize = 13.sp
+                )
+            }
+
+            if (holidayError) {
+                Text(
+                    text = "Unable to load public holidays. Please check your internet connection.",
+                    color = HolidayRed,
+                    fontSize = 13.sp
+                )
+            }
+
+            if (!isLoadingHolidays && !holidayError) {
+                Text(
+                    text = "${holidays.size} public holidays loaded successfully.",
+                    color = Color(0xFF267347),
+                    fontSize = 13.sp
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -251,18 +310,66 @@ fun CalendarScreen() {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (selectedDate in assignmentDates) {
-                Text(
-                    text = "● Assignment submission deadline",
-                    color = CalendarPurple
-                )
+            val selectedAssignments = assignments.filter {
+                java.time.Instant
+                    .ofEpochMilli(it.deadline)
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate() == selectedDate
             }
 
-            if (selectedDate in holidayDates) {
-                Text(
-                    text = "● Public holiday",
-                    color = HolidayRed
-                )
+            if (selectedAssignments.isNotEmpty()) {
+                selectedAssignments.forEach { assignment ->
+
+                    Text(
+                        text = "● ${assignment.title}",
+                        color = CalendarPurple,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "Priority: ${assignment.priority}",
+                        fontSize = 13.sp,
+                        color = Color.Gray
+                    )
+
+                    if (!assignment.isCompleted &&
+                        assignment.deadline < System.currentTimeMillis()
+                    ) {
+                        Text(
+                            text = "Overdue",
+                            color = HolidayRed,
+                            fontSize = 12.sp
+                        )
+                    } else if (assignment.isCompleted) {
+                        Text(
+                            text = "Completed",
+                            color = Color(0xFF43A047),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            val selectedHolidays = holidays.filter {
+                it.date == selectedDate
+            }
+
+            if (selectedHolidays.isNotEmpty()) {
+                selectedHolidays.forEach { holiday ->
+                    Text(
+                        text = "● ${holiday.title}",
+                        color = HolidayRed,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    if (holiday.notes.isNotBlank()) {
+                        Text(
+                            text = holiday.notes,
+                            color = Color.Gray,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
             }
 
             if (

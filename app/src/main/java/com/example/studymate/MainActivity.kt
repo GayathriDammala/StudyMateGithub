@@ -2,6 +2,8 @@ package com.example.studymate
 
 import android.R.attr.maxHeight
 import android.os.Bundle
+import androidx.compose.runtime.collectAsState
+import com.example.studymate.data.AssignmentDao
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -141,7 +143,9 @@ class MainActivity : ComponentActivity() {
 
                             when (selectedTab) {
 
-                                0 -> DashboardScreen()
+                                0 -> DashboardScreen(
+                                    assignmentDao = assignmentDao
+                                )
 
                                 1 -> AssignmentsScreen(
                                     assignmentDao = assignmentDao,
@@ -159,7 +163,9 @@ class MainActivity : ComponentActivity() {
 
                                 2 -> MaterialsScreen()
 
-                                3 -> CalendarScreen()
+                                3 -> CalendarScreen(
+                                    assignmentDao = assignmentDao
+                                )
                             }
                         }
 
@@ -173,7 +179,29 @@ class MainActivity : ComponentActivity() {
 
 
 @Composable
-fun DashboardScreen() {
+fun DashboardScreen(
+    assignmentDao: AssignmentDao
+) {
+    val assignments by assignmentDao.getAllAssignments().collectAsState(initial = emptyList())
+
+    val today = java.time.LocalDate.now()
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+
+    val totalAssignments = assignments.size
+
+    val completedAssignments = assignments.count {
+        it.isCompleted
+    }
+
+    val upcomingAssignments = assignments.count {
+        !it.isCompleted && it.deadline >= today
+    }
+
+    val overdueAssignments = assignments.count {
+        !it.isCompleted && it.deadline < today
+    }
     val scrollState = rememberScrollState()
 
     Box(
@@ -228,7 +256,7 @@ fun DashboardScreen() {
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 StatCard(
-                    number = "5",
+                    number = totalAssignments.toString(),
                     title = "Assignments",
 
                     backgroundColor = Color(0xFFEEE4FF)
@@ -237,7 +265,7 @@ fun DashboardScreen() {
 
             Box(modifier = Modifier.weight(1f)) {
                 StatCard(
-                    number = "3",
+                    number = upcomingAssignments.toString(),
                     title = "Upcoming",
 
                     backgroundColor = Color(0xFFFFF0D8)
@@ -246,7 +274,7 @@ fun DashboardScreen() {
 
             Box(modifier = Modifier.weight(1f)) {
                 StatCard(
-                    number = "2",
+                    number = completedAssignments.toString(),
                     title = "Completed",
 
                     backgroundColor = Color(0xFFE2F6E5)
@@ -255,7 +283,7 @@ fun DashboardScreen() {
 
             Box(modifier = Modifier.weight(1f)) {
                 StatCard(
-                    number = "1",
+                    number = overdueAssignments.toString(),
                     title = "Overdue",
 
                     backgroundColor = Color(0xFFFDE4E6)
@@ -277,49 +305,85 @@ fun DashboardScreen() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Upcoming Assignments",
-                    fontSize = 19.sp,
+                    text = "Upcoming & Overdue Assignments",
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF151B30)
                 )
-
-                Text(
-                    text = "View All",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = StudyMatePurple
-                )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
 
-            AssignmentCard(
-                title = "Mobile App Development",
-                dueDate = "12 Jan 2027",
-                priority = "High",
-                priorityColor = Color(0xFFB42335),
-                priorityBackground = Color(0xFFFDE4E6)
-            )
+            val upcomingList = assignments
+                .filter { !it.isCompleted }
+                .sortedBy { it.deadline }
+                .take(3)
 
-            Spacer(modifier = Modifier.height(10.dp))
+            if (upcomingList.isEmpty()) {
 
-            AssignmentCard(
-                title = "Artificial Intelligence",
-                dueDate = "12 Jan 2027",
-                priority = "Medium",
-                priorityColor = Color(0xFF975A16),
-                priorityBackground = Color(0xFFFFF0D8)
-            )
+                Text(
+                    text = "No upcoming assignments.",
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            } else {
 
-            AssignmentCard(
-                title = "Big Data Modelling",
-                dueDate = "20 Nov 2026",
-                priority = "Low",
-                priorityColor = Color(0xFF267347),
-                priorityBackground = Color(0xFFE2F6E5)
-            )
+                upcomingList.forEach { assignment ->
+
+                    val dueDate = java.time.Instant
+                        .ofEpochMilli(assignment.deadline)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toLocalDate()
+                        .format(
+                            java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy")
+                        )
+                    val isOverdue = assignment.deadline < today
+
+                    val (priorityColor, priorityBackground) =
+                        when (assignment.priority) {
+                            "High" -> Pair(
+                                Color(0xFFB42335),
+                                Color(0xFFFDE4E6)
+                            )
+
+                            "Medium" -> Pair(
+                                Color(0xFF975A16),
+                                Color(0xFFFFF0D8)
+                            )
+
+                            else -> Pair(
+                                Color(0xFF267347),
+                                Color(0xFFE2F6E5)
+                            )
+                        }
+
+                    AssignmentCard(
+                        title = assignment.title,
+                        dueDate = if (isOverdue) {
+                            "Overdue - $dueDate"
+                        } else {
+                            dueDate
+                        },
+                        priority = if (isOverdue) {
+                            "Overdue"
+                        } else {
+                            assignment.priority
+                        },
+                        priorityColor = if (isOverdue) {
+                            Color(0xFFB42335)
+                        } else {
+                            priorityColor
+                        },
+                        priorityBackground = if (isOverdue) {
+                            Color(0xFFFDE4E6)
+                        } else {
+                            priorityBackground
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+            }
         }
 
 
@@ -607,10 +671,10 @@ fun PlaceholderScreen(title: String) {
 }
 
 
-@Preview(showBackground = true)
-@Composable
-fun DashboardPreview() {
-    MaterialTheme {
-        DashboardScreen()
-    }
-}
+//@Preview(showBackground = true)
+//@Composable
+//fun DashboardPreview() {
+//    MaterialTheme {
+//        DashboardScreen()
+//    }
+//}

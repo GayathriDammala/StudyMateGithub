@@ -35,6 +35,8 @@ fun AssignmentListCard(
     description: String,
     deadline: String,
     borderColor: Color,
+    isCompleted: Boolean,
+    onCompleteClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -117,7 +119,6 @@ fun AssignmentListCard(
                 }
             }
 
-            // Edit and Delete buttons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -125,7 +126,18 @@ fun AssignmentListCard(
                 horizontalArrangement = Arrangement.End
             ) {
                 TextButton(
-                    onClick = onEditClick
+                    onClick = onCompleteClick,
+                    enabled = !isCompleted
+                ) {
+                    Text(
+                        text = if (isCompleted) "Completed" else "Mark Complete",
+                        color = if (isCompleted) Color(0xFF43A047) else Color(0xFF6323A5)
+                    )
+                }
+
+                TextButton(
+                    onClick = onEditClick,
+                    enabled = !isCompleted
                 ) {
                     Text("Edit")
                 }
@@ -250,6 +262,15 @@ fun AssignmentsScreen(
                         description = "Priority: ${assignment.priority}",
                         deadline = formattedDeadline,
                         borderColor = priorityColor,
+                        isCompleted = assignment.isCompleted,
+
+                        onCompleteClick = {
+                            scope.launch {
+                                assignmentDao.updateAssignment(
+                                    assignment.copy(isCompleted = true)
+                                )
+                            }
+                        },
 
                         onEditClick = {
                             onEditAssignment(assignment)
