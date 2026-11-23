@@ -14,6 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.ui.Alignment
 
 import androidx.compose.runtime.collectAsState
@@ -73,10 +75,11 @@ fun AssignmentListCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "▤",
-                    fontSize = 26.sp,
-                    color = Color(0xFF6323A5)
+                Icon(
+                    imageVector = Icons.Default.Description,
+                    contentDescription = "File",
+                    tint = Color(0xFF6323A5),
+                    modifier = Modifier.size(26.dp)
                 )
             }
 
@@ -101,7 +104,7 @@ fun AssignmentListCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "▦ $deadline",
+                    text = " $deadline",
                     fontSize = 12.sp,
                     color = Color(0xFF403B50)
                 )

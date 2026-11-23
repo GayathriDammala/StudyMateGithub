@@ -202,7 +202,7 @@ fun DashboardScreen() {
                 StatCard(
                     number = "5",
                     title = "Assignments",
-                    symbol = "▤",
+
                     backgroundColor = Color(0xFFEEE4FF)
                 )
             }
@@ -211,7 +211,7 @@ fun DashboardScreen() {
                 StatCard(
                     number = "3",
                     title = "Upcoming",
-                    symbol = "▦",
+
                     backgroundColor = Color(0xFFFFF0D8)
                 )
             }
@@ -220,7 +220,7 @@ fun DashboardScreen() {
                 StatCard(
                     number = "2",
                     title = "Completed",
-                    symbol = "✓",
+
                     backgroundColor = Color(0xFFE2F6E5)
                 )
             }
@@ -229,7 +229,7 @@ fun DashboardScreen() {
                 StatCard(
                     number = "1",
                     title = "Overdue",
-                    symbol = "◷",
+
                     backgroundColor = Color(0xFFFDE4E6)
                 )
             }
@@ -425,7 +425,6 @@ fun DashboardScreen() {
 fun StatCard(
     number: String,
     title: String,
-    symbol: String,
     backgroundColor: Color
 ) {
     Column(
@@ -440,13 +439,6 @@ fun StatCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = symbol,
-            fontSize = 25.sp,
-            color = StudyMatePurple
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
             text = number,

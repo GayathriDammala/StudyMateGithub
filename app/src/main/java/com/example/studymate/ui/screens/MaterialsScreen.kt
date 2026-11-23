@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -86,7 +88,7 @@ fun MaterialsScreen() {
                         containerColor = purple
                     )
                 ) {
-                    Text("↑ Upload File", fontSize = 12.sp)
+                    Text("Upload File", fontSize = 12.sp)
                 }
 
                 Button(
@@ -96,7 +98,7 @@ fun MaterialsScreen() {
                         containerColor = purple
                     )
                 ) {
-                    Text("◉ Take Photo", fontSize = 12.sp)
+                    Text("Take Photo", fontSize = 12.sp)
                 }
             }
 
@@ -164,10 +166,11 @@ fun MaterialFileCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "▤",
-                    color = Color(0xFF6323A5),
-                    fontSize = 26.sp
+                Icon(
+                    imageVector = Icons.Default.Description,
+                    contentDescription = "File",
+                    tint = Color(0xFF6323A5),
+                    modifier = Modifier.size(26.dp)
                 )
             }
 
