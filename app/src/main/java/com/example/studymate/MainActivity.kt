@@ -79,6 +79,10 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(false)
                 }
 
+                var selectedAssignment by remember {
+                    mutableStateOf<AssignmentEntity?>(null)
+                }
+
                 Scaffold(
                     bottomBar = {
                         StudyMateBottomNavigation(
@@ -93,41 +97,65 @@ class MainActivity : ComponentActivity() {
 
                         if (showAddAssignment) {
 
-
                             AddAssignmentScreen(
+                                assignment = selectedAssignment,
+
                                 onSave = { title, deadline, priority ->
 
-                                    val newAssignment = AssignmentEntity(
-                                        title = title,
-                                        deadline = deadline,
-                                        priority = priority,
-                                        isCompleted = false
-                                    )
-
                                     lifecycleScope.launch {
-                                        assignmentDao.insertAssignment(newAssignment)
+
+                                        if (selectedAssignment == null) {
+
+                                            val newAssignment = AssignmentEntity(
+                                                title = title,
+                                                deadline = deadline,
+                                                priority = priority,
+                                                isCompleted = false
+                                            )
+
+                                            assignmentDao.insertAssignment(newAssignment)
+
+                                        } else {
+
+                                            val updatedAssignment = selectedAssignment!!.copy(
+                                                title = title,
+                                                deadline = deadline,
+                                                priority = priority
+                                            )
+
+                                            assignmentDao.updateAssignment(updatedAssignment)
+                                        }
+
+                                        selectedAssignment = null
                                         showAddAssignment = false
                                     }
                                 },
+
                                 onCancel = {
+                                    selectedAssignment = null
                                     showAddAssignment = false
                                 }
                             )
 
-
                         } else {
 
                             when (selectedTab) {
-                                0 -> DashboardScreen()
 
+                                0 -> DashboardScreen()
 
                                 1 -> AssignmentsScreen(
                                     assignmentDao = assignmentDao,
+
                                     onAddAssignment = {
+                                        selectedAssignment = null
+                                        showAddAssignment = true
+                                    },
+
+                                    onEditAssignment = { assignment ->
+                                        selectedAssignment = assignment
                                         showAddAssignment = true
                                     }
                                 )
-
 
                                 2 -> MaterialsScreen()
 

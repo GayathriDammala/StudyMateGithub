@@ -1,6 +1,5 @@
+
 package com.example.studymate.ui.screens
-
-
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.*
@@ -13,19 +12,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
+import com.example.studymate.data.AssignmentEntity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddAssignmentScreen(
     onSave: (String, Long, String) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    assignment: AssignmentEntity? = null
 ) {
     val purple = Color(0xFF6323A5)
     val context = LocalContext.current
 
-    var title by remember { mutableStateOf("") }
-    var priority by remember { mutableStateOf("Medium") }
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var title by remember(assignment) {
+        mutableStateOf(assignment?.title ?: "")
+    }
+
+    var priority by remember(assignment) {
+        mutableStateOf(assignment?.priority ?: "Medium")
+    }
+
+    var selectedDate by remember(assignment) {
+        mutableStateOf(
+            assignment?.let {
+                Instant.ofEpochMilli(it.deadline)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+            } ?: LocalDate.now()
+        )
+    }
+
     var expanded by remember { mutableStateOf(false) }
 
     val datePicker = DatePickerDialog(
@@ -44,9 +62,9 @@ fun AddAssignmentScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-
         Text(
-            text = "New Assignment",
+            text = if (assignment == null)
+                "New Assignment" else "Edit Assignment",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             color = purple
@@ -108,9 +126,7 @@ fun AddAssignmentScreen(
             onClick = {
                 if (title.isNotBlank()) {
                     val deadlineMillis = selectedDate
-                        .atStartOfDay(
-                            java.time.ZoneId.systemDefault()
-                        )
+                        .atStartOfDay(ZoneId.systemDefault())
                         .toInstant()
                         .toEpochMilli()
 
@@ -127,7 +143,10 @@ fun AddAssignmentScreen(
             ),
             enabled = title.isNotBlank()
         ) {
-            Text("Save Assignment")
+            Text(
+                if (assignment == null)
+                    "Save Assignment" else "Update Assignment"
+            )
         }
 
         TextButton(

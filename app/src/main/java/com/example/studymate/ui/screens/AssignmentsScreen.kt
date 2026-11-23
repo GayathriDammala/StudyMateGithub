@@ -4,6 +4,8 @@ package com.example.studymate.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -21,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.example.studymate.data.AssignmentDao
+import com.example.studymate.data.AssignmentEntity
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -31,7 +34,9 @@ fun AssignmentListCard(
     title: String,
     description: String,
     deadline: String,
-    borderColor: Color
+    borderColor: Color,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -43,81 +48,112 @@ fun AssignmentListCard(
         ),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    width = 1.dp,
-                    color = Color(0xFFE8E1F0),
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
+        Column {
+            Row(
                 modifier = Modifier
-                    .width(5.dp)
-                    .height(70.dp)
-                    .background(
-                        borderColor,
-                        RoundedCornerShape(4.dp)
+                    .fillMaxWidth()
+                    .border(
+                        width = 1.dp,
+                        color = Color(0xFFE8E1F0),
+                        shape = RoundedCornerShape(16.dp)
                     )
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        Color(0xFFF1E7FA),
-                        RoundedCornerShape(12.dp)
-                    ),
-                contentAlignment = Alignment.Center
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Description,
-                    contentDescription = "File",
-                    tint = Color(0xFF6323A5),
-                    modifier = Modifier.size(26.dp)
+                Box(
+                    modifier = Modifier
+                        .width(5.dp)
+                        .height(70.dp)
+                        .background(
+                            borderColor,
+                            RoundedCornerShape(4.dp)
+                        )
                 )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            Color(0xFFF1E7FA),
+                            RoundedCornerShape(12.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Description,
+                        contentDescription = "File",
+                        tint = Color(0xFF6323A5),
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column {
+                    Text(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF19152A)
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = description,
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = deadline,
+                        fontSize = 12.sp,
+                        color = Color(0xFF403B50)
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            // Edit and Delete buttons
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                    onClick = onEditClick
+                ) {
+                    Text("Edit")
+                }
 
-            Column {
-                Text(
-                    text = title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF19152A)
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = description,
-                    fontSize = 12.sp,
-                    color = Color.Gray
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = " $deadline",
-                    fontSize = 12.sp,
-                    color = Color(0xFF403B50)
-                )
+                TextButton(
+                    onClick = onDeleteClick
+                ) {
+                    Text(
+                        text = "Delete",
+                        color = Color.Red
+                    )
+                }
             }
         }
     }
 }
 
+
+
+
 @Composable
 fun AssignmentsScreen(
+
     assignmentDao: AssignmentDao,
-    onAddAssignment: () -> Unit
+    onAddAssignment: () -> Unit,
+    onEditAssignment: (AssignmentEntity) -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     val assignments by assignmentDao
         .getAllAssignments()
         .collectAsState(initial = emptyList())
@@ -213,7 +249,17 @@ fun AssignmentsScreen(
                         title = assignment.title,
                         description = "Priority: ${assignment.priority}",
                         deadline = formattedDeadline,
-                        borderColor = priorityColor
+                        borderColor = priorityColor,
+
+                        onEditClick = {
+                            onEditAssignment(assignment)
+                        },
+
+                        onDeleteClick = {
+                            scope.launch {
+                                assignmentDao.deleteAssignment(assignment)
+                            }
+                        }
                     )
                 }
             }
