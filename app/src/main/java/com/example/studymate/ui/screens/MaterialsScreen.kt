@@ -1,7 +1,11 @@
+
 package com.example.studymate.ui.screens
 
-
-
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,15 +18,126 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studymate.data.MaterialDao
+import com.example.studymate.data.MaterialEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 @Composable
-fun MaterialsScreen() {
-
+fun MaterialsScreen(
+    materialDao: MaterialDao
+) {
     val purple = Color(0xFF6323A5)
+
     var searchText by remember { mutableStateOf("") }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Read saved materials from Room
+    val materials by materialDao.getAllMaterials()
+        .collectAsState(initial = emptyList())
+
+    // Save selected file into app storage and Room
+    fun saveMaterial(uri: Uri) {
+
+        scope.launch {
+            try {
+
+                val material = withContext(Dispatchers.IO) {
+
+                    val cursor = context.contentResolver.query(
+                        uri,
+                        null,
+                        null,
+                        null,
+                        null
+                    )
+
+                    var fileName = "Uploaded File"
+
+                    cursor?.use {
+                        if (it.moveToFirst()) {
+                            val nameIndex =
+                                it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+
+                            if (nameIndex >= 0) {
+                                fileName = it.getString(nameIndex)
+                            }
+                        }
+                    }
+
+                    val mimeType =
+                        context.contentResolver.getType(uri) ?: "Unknown"
+
+                    val folder = File(context.filesDir, "materials")
+                    folder.mkdirs()
+
+                    val safeName = File(fileName).name
+                    val savedFile = File(
+                        folder,
+                        "${System.currentTimeMillis()}_$safeName"
+                    )
+
+                    context.contentResolver.openInputStream(uri).use { input ->
+                        requireNotNull(input) {
+                            "Unable to open selected file"
+                        }
+
+                        savedFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+
+                    MaterialEntity(
+                        fileName = fileName,
+                        fileType = mimeType,
+                        filePath = savedFile.absolutePath
+                    )
+                }
+
+                materialDao.insertMaterial(material)
+
+                Toast.makeText(
+                    context,
+                    "Material saved successfully!",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+            } catch (e: Exception) {
+
+                Toast.makeText(
+                    context,
+                    "Upload failed: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    // Document picker
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            saveMaterial(uri)
+        }
+    }
+
+    // Gallery photo picker
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            saveMaterial(uri)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -31,7 +146,7 @@ fun MaterialsScreen() {
             .verticalScroll(rememberScrollState())
     ) {
 
-
+        // Header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -60,8 +175,7 @@ fun MaterialsScreen() {
 
             Spacer(modifier = Modifier.height(20.dp))
 
-
-
+            // Search bar
             OutlinedTextField(
                 value = searchText,
                 onValueChange = { searchText = it },
@@ -75,14 +189,16 @@ fun MaterialsScreen() {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-
+            // Upload buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
                 Button(
-                    onClick = { },
+                    onClick = {
+                        filePicker.launch(arrayOf("*/*"))
+                    },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = purple
@@ -92,13 +208,15 @@ fun MaterialsScreen() {
                 }
 
                 Button(
-                    onClick = { },
+                    onClick = {
+                        photoPicker.launch("image/*")
+                    },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = purple
                     )
                 ) {
-                    Text("Take Photo", fontSize = 12.sp)
+                    Text("Upload Photo", fontSize = 12.sp)
                 }
             }
 
@@ -113,23 +231,26 @@ fun MaterialsScreen() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            MaterialFileCard(
-                fileName = "Mobile App Notes.pdf",
-                fileType = "PDF Document",
-                fileSize = "2.4 MB"
-            )
+            // Display materials saved in Room
+            if (materials.isEmpty()) {
 
-            MaterialFileCard(
-                fileName = "Database Lecture.pptx",
-                fileType = "PowerPoint",
-                fileSize = "5.1 MB"
-            )
+                Text(
+                    text = "No materials uploaded yet.",
+                    color = Color.Gray,
+                    fontSize = 14.sp
+                )
 
-            MaterialFileCard(
-                fileName = "Cyber Security Notes.jpg",
-                fileType = "Image",
-                fileSize = "1.8 MB"
-            )
+            } else {
+
+                materials.forEach { material ->
+
+                    MaterialFileCard(
+                        fileName = material.fileName,
+                        fileType = material.fileType,
+                        fileSize = "Saved successfully"
+                    )
+                }
+            }
         }
     }
 }
@@ -150,6 +271,7 @@ fun MaterialFileCard(
         ),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -177,6 +299,7 @@ fun MaterialFileCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column {
+
                 Text(
                     text = fileName,
                     fontSize = 15.sp,

@@ -2,6 +2,7 @@ package com.example.studymate
 
 import android.R.attr.maxHeight
 import android.os.Bundle
+import com.example.studymate.data.MaterialDao
 import androidx.compose.runtime.collectAsState
 import com.example.studymate.data.AssignmentDao
 import androidx.activity.ComponentActivity
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
 
         val database = StudyMateDatabase.getDatabase(applicationContext)
         val assignmentDao = database.assignmentDao()
+        val materialDao = database.materialDao()
 
 
         setContent {
@@ -161,7 +163,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                 )
 
-                                2 -> MaterialsScreen()
+                                2 -> MaterialsScreen(
+                                    materialDao = materialDao
+                                )
 
                                 3 -> CalendarScreen(
                                     assignmentDao = assignmentDao
