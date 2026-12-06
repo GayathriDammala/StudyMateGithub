@@ -2,4 +2,19 @@
 <resources>
 
     <style name="Theme.StudyMate" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.StudyMate.Splash" parent="Theme.SplashScreen">
+
+        <item name="windowSplashScreenBackground">
+            #6323A5
+        </item>
+
+        <item name="windowSplashScreenAnimatedIcon">
+            @android:color/transparent
+        </item>
+
+        <item name="postSplashScreenTheme">
+            @style/Theme.StudyMate
+        </item>
+
+    </style>
 </resources>
