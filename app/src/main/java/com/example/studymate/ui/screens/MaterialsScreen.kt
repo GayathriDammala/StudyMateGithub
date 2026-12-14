@@ -4,6 +4,8 @@ package com.example.studymate.ui.screens
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
+import androidx.core.content.FileProvider
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -40,9 +42,23 @@ fun MaterialsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    var showPhotoOptions by remember {
+        mutableStateOf(false)
+    }
+
+    var cameraUri by rememberSaveable {
+        mutableStateOf<Uri?>(null)
+    }
     // Read saved materials from Room
     val materials by materialDao.getAllMaterials()
         .collectAsState(initial = emptyList())
+
+    val filteredMaterials = materials.filter { material ->
+        material.fileName.contains(
+            searchText,
+            ignoreCase = true
+        )
+    }
 
     // Save selected file into app storage and Room
     fun saveMaterial(uri: Uri) {
@@ -139,6 +155,109 @@ fun MaterialsScreen(
         }
     }
 
+    // Camera launcher
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+
+        if (success) {
+            cameraUri?.let { uri ->
+                saveMaterial(uri)
+            }
+        } else {
+            Toast.makeText(
+                context,
+                "Photo capture cancelled",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    // Open phone camera
+    fun openCamera() {
+        try {
+            val cameraFolder = File(
+                context.cacheDir,
+                "camera"
+            )
+
+            cameraFolder.mkdirs()
+
+            val photoFile = File.createTempFile(
+                "StudyMate_",
+                ".jpg",
+                cameraFolder
+            )
+
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                photoFile
+            )
+
+            cameraUri = uri
+
+            cameraLauncher.launch(uri)
+
+        } catch (e: Exception) {
+            Toast.makeText(
+                context,
+                "Unable to open camera",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+    // Camera and Gallery selection dialog
+    if (showPhotoOptions) {
+        AlertDialog(
+            onDismissRequest = {
+                showPhotoOptions = false
+            },
+
+            title = {
+                Text("Select Photo Source")
+            },
+
+            text = {
+                Column {
+                    TextButton(
+                        onClick = {
+                            showPhotoOptions = false
+                            openCamera()
+                        }
+                    ) {
+                        Text(
+                            "Take Photo",
+                            color = purple
+                        )
+                    }
+
+                    TextButton(
+                        onClick = {
+                            showPhotoOptions = false
+                            photoPicker.launch("image/*")
+                        }
+                    ) {
+                        Text(
+                            "Choose from Gallery",
+                            color = purple
+                        )
+                    }
+                }
+            },
+
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoOptions = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -209,7 +328,7 @@ fun MaterialsScreen(
 
                 Button(
                     onClick = {
-                        photoPicker.launch("image/*")
+                        showPhotoOptions = true
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
@@ -232,22 +351,55 @@ fun MaterialsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Display materials saved in Room
-            if (materials.isEmpty()) {
+            if (filteredMaterials.isEmpty()) {
 
                 Text(
-                    text = "No materials uploaded yet.",
+                    text = if (searchText.isBlank()) {
+                        "No materials uploaded yet."
+                    } else {
+                        "No matching materials found."
+                    },
                     color = Color.Gray,
                     fontSize = 14.sp
                 )
 
             } else {
 
-                materials.forEach { material ->
+                filteredMaterials.forEach { material ->
 
                     MaterialFileCard(
                         fileName = material.fileName,
                         fileType = material.fileType,
-                        fileSize = "Saved successfully"
+                        fileSize = "Saved successfully",
+
+                        onDelete = {
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        val file = File(material.filePath)
+
+                                        if (file.exists() && !file.delete()) {
+                                            error("Unable to delete file")
+                                        }
+                                    }
+
+                                    materialDao.deleteMaterial(material)
+
+                                    Toast.makeText(
+                                        context,
+                                        "Material deleted",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                } catch (e: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        "Delete failed",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -259,7 +411,8 @@ fun MaterialsScreen(
 fun MaterialFileCard(
     fileName: String,
     fileType: String,
-    fileSize: String
+    fileSize: String,
+    onDelete: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -298,7 +451,9 @@ fun MaterialFileCard(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
 
                 Text(
                     text = fileName,
@@ -313,6 +468,15 @@ fun MaterialFileCard(
                     text = "$fileType • $fileSize",
                     fontSize = 12.sp,
                     color = Color.Gray
+                )
+            }
+            TextButton(
+                onClick = onDelete
+            ) {
+                Text(
+                    text = "Delete",
+                    color = Color.Red,
+                    fontSize = 12.sp
                 )
             }
         }
